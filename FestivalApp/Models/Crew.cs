@@ -7,6 +7,7 @@ namespace FestivalApp.Models
     /// </summary>
     public class Crew : Person
     {
+        // Private fields: the only way in is through the checked properties below.
         private decimal hourlyRate;
         private int weeklyHours;
 
@@ -16,8 +17,11 @@ namespace FestivalApp.Models
             get { return hourlyRate; }
             set
             {
+                // Money can never be negative, and must fit in the database column.
                 if (value < 0)
                     throw new ArgumentException("Hourly rate cannot be negative.");
+                if (value > 99999999.99m) // largest value of DECIMAL(10,2)
+                    throw new ArgumentException("Hourly rate is too large.");
                 hourlyRate = value;
             }
         }
@@ -34,6 +38,7 @@ namespace FestivalApp.Models
             get { return weeklyHours; }
             set
             {
+                // Zero or negative hours are never valid for any contract.
                 if (value <= 0)
                     throw new ArgumentException("Weekly hours must be greater than 0.");
                 weeklyHours = value;

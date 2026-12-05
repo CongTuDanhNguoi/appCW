@@ -7,6 +7,7 @@ namespace FestivalApp.Models
     /// </summary>
     public class Performer : Person
     {
+        // Private fields: the only way in is through the checked properties below.
         private decimal fee;
         private List<string> genres = new List<string>();
 
@@ -16,8 +17,11 @@ namespace FestivalApp.Models
             get { return fee; }
             set
             {
+                // Money can never be negative, and must fit in the database column.
                 if (value < 0)
                     throw new ArgumentException("Fee cannot be negative.");
+                if (value > 9999999999.99m) // largest value of DECIMAL(12,2)
+                    throw new ArgumentException("Fee is too large.");
                 fee = value;
             }
         }

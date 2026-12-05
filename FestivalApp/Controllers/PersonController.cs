@@ -1,4 +1,6 @@
 // Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
+// File: PersonController.cs - the Controller part of MVC.
+// Flow of every action: View (input) -> Service (rules) -> View (output).
 using FestivalApp.Models;
 using FestivalApp.Services;
 using FestivalApp.Views;
@@ -12,9 +14,11 @@ namespace FestivalApp.Controllers
     /// </summary>
     public class PersonController
     {
+        // The two objects the controller coordinates: screen and business rules.
         private readonly ConsoleView view;
         private readonly PersonService service;
 
+        /// <summary>The view and service are passed in (dependency injection).</summary>
         public PersonController(ConsoleView view, PersonService service)
         {
             this.view = view;
@@ -26,6 +30,7 @@ namespace FestivalApp.Controllers
         {
             while (true)
             {
+                // ShowMenu only returns a number from 0 to 6.
                 int choice = view.ShowMenu();
                 if (choice == 0)
                 {
@@ -33,6 +38,7 @@ namespace FestivalApp.Controllers
                     return;
                 }
 
+                // One try block protects every menu action, so an error never closes the program.
                 try
                 {
                     switch (choice)
@@ -56,33 +62,40 @@ namespace FestivalApp.Controllers
                     view.ShowMessage("Database error: " + ex.Message);
                 }
 
+                // Wait, so the user can read the result before the menu appears again.
                 view.Pause();
             }
         }
 
+        /// <summary>Menu 1: ask for the role and the fields, then save.</summary>
         private void Add()
         {
             string role = view.ReadRole();
             Person person = view.ReadPerson(role);
+            // Throws ArgumentException if a business rule is broken.
             service.Add(person);
             view.ShowMessage($"Saved. New PersonID: {person.PersonID}");
         }
 
+        /// <summary>Menu 2: list everyone.</summary>
         private void ViewAll()
         {
             view.ShowPeople(service.GetAll());
         }
 
+        /// <summary>Menu 3: list only the chosen role.</summary>
         private void ViewByRole()
         {
             string role = view.ReadRole();
             view.ShowPeople(service.GetByRole(role));
         }
 
+        /// <summary>Menu 4: find the record by ID, ask for new values and save them.</summary>
         private void Edit()
         {
             int id = view.ReadId();
             Person? current = service.GetById(id);
+            // Unknown ID: tell the user and go back to the menu.
             if (current == null)
             {
                 view.ShowMessage($"No record with PersonID {id}.");
@@ -97,6 +110,7 @@ namespace FestivalApp.Controllers
             view.ShowMessage("Record updated.");
         }
 
+        /// <summary>Menu 5: find the record, show it, and delete it only after confirmation.</summary>
         private void Delete()
         {
             int id = view.ReadId();
@@ -107,6 +121,7 @@ namespace FestivalApp.Controllers
                 return;
             }
 
+            // Show what is about to be removed before asking.
             view.ShowMessage(current.GetDetails());
             if (!view.Confirm("Delete this record?"))
             {
@@ -120,6 +135,7 @@ namespace FestivalApp.Controllers
                 view.ShowMessage($"No record with PersonID {id}."); // deleted by someone else meanwhile
         }
 
+        /// <summary>Menu 6 (extension): partial search by name or email.</summary>
         private void Search()
         {
             string keyword = view.ReadKeyword();

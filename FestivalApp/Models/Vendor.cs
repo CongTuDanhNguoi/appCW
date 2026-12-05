@@ -7,6 +7,7 @@ namespace FestivalApp.Models
     /// </summary>
     public class Vendor : Person
     {
+        // Private fields: the only way in is through the checked properties below.
         private string stallName = "";
         private List<string> productCategories = new List<string>();
 
@@ -21,6 +22,7 @@ namespace FestivalApp.Models
         public List<string> ProductCategories
         {
             get { return productCategories; }
+            // CleanList trims the names and removes duplicates before storing them.
             set { productCategories = CleanList(value, "Product category"); }
         }
 

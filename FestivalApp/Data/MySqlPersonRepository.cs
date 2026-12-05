@@ -1,4 +1,8 @@
 // Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
+// File: MySqlPersonRepository.cs - the data access layer.
+// Tables used: persons (common fields), performers, crew, vendors,
+// genres, product_categories and the two link tables.
+// See databasescheme.sql for the keys and constraints.
 using FestivalApp.Models;
 using MySql.Data.MySqlClient;
 
@@ -10,6 +14,7 @@ namespace FestivalApp.Data
     /// </summary>
     public class MySqlPersonRepository : IPersonRepository
     {
+        // Server, user, password and database name, given by Program.
         private readonly string connectionString;
 
         // One query that reads the common fields plus the fields of all three roles.
@@ -22,6 +27,7 @@ namespace FestivalApp.Data
             LEFT JOIN crew c        ON c.person_id  = p.person_id
             LEFT JOIN vendors v     ON v.person_id  = p.person_id";
 
+        /// <summary>Only remembers the connection text; each operation opens its own connection.</summary>
         public MySqlPersonRepository(string connectionString)
         {
             this.connectionString = connectionString;
@@ -31,26 +37,31 @@ namespace FestivalApp.Data
         // Reading
         // ------------------------------------------------------------------
 
+        /// <summary>Reads everyone (no WHERE filter).</summary>
         public List<Person> GetAll()
         {
             return Query("");
         }
 
+        /// <summary>Reads one person by primary key.</summary>
         public Person? GetById(int id)
         {
             List<Person> found = Query("WHERE p.person_id = @id", ("@id", id));
             return found.FirstOrDefault(); // null when the list is empty
         }
 
+        /// <summary>Partial match on name or email (extension feature).</summary>
         public List<Person> Search(string keyword)
         {
             // LIKE '%abc%' means "contains abc" (partial match).
             return Query("WHERE p.name LIKE @k OR p.email LIKE @k", ("@k", "%" + keyword + "%"));
         }
 
+        /// <summary>Used by the business layer to stop duplicate emails.</summary>
         public bool EmailExists(string email, int excludeId)
         {
             using MySqlConnection conn = Open();
+            // excludeId lets a person keep their own email while being edited.
             var cmd = new MySqlCommand(
                 "SELECT COUNT(*) FROM persons WHERE email = @email AND person_id <> @id", conn);
             cmd.Parameters.AddWithValue("@email", email);
@@ -62,6 +73,7 @@ namespace FestivalApp.Data
         // Writing
         // ------------------------------------------------------------------
 
+        /// <summary>Inserts the common row first, then the role rows, in one transaction.</summary>
         public void Add(Person person)
         {
             using MySqlConnection conn = Open();
@@ -70,6 +82,7 @@ namespace FestivalApp.Data
             // if anything fails before Commit(), MySQL undoes all of them.
             using MySqlTransaction tx = conn.BeginTransaction();
 
+            // Common fields go into the persons table.
             var cmd = new MySqlCommand(
                 "INSERT INTO persons (name, telephone, email, role) VALUES (@name, @tel, @email, @role)",
                 conn, tx);
@@ -82,10 +95,12 @@ namespace FestivalApp.Data
             // The database created the ID (AUTO_INCREMENT); copy it into the object.
             person.PersonID = (int)cmd.LastInsertedId;
 
+            // The role tables need the new ID, so they are written second.
             SaveRoleData(person, conn, tx);
             tx.Commit();
         }
 
+        /// <summary>Updates the common row and the role rows, in one transaction.</summary>
         public void Update(Person person)
         {
             using MySqlConnection conn = Open();
@@ -96,10 +111,12 @@ namespace FestivalApp.Data
                 ("@name", person.Name), ("@tel", person.Telephone),
                 ("@email", person.Email), ("@id", person.PersonID));
 
+            // The role column is never updated: a record cannot change its role.
             SaveRoleData(person, conn, tx);
             tx.Commit();
         }
 
+        /// <summary>Deletes one person; false means the ID was not found.</summary>
         public bool Delete(int id)
         {
             using MySqlConnection conn = Open();
@@ -113,8 +130,12 @@ namespace FestivalApp.Data
         /// Saves the role-specific table (performers / crew / vendors) and the genre or category links.
         /// Used by both Add and Update.
         /// </summary>
+        /// <param name="person">Object whose role data is saved.</param>
+        /// <param name="conn">Open connection.</param>
+        /// <param name="tx">Transaction of the Add or Update.</param>
         private void SaveRoleData(Person person, MySqlConnection conn, MySqlTransaction tx)
         {
+            // The type of the object decides which role table is written.
             int id = person.PersonID;
 
             // "INSERT ... ON DUPLICATE KEY UPDATE" inserts a new row,
@@ -129,6 +150,7 @@ namespace FestivalApp.Data
                 SaveLinks(conn, tx, id, performer.Genres,
                     "genres", "genre_id", "performer_genres");
             }
+            // Crew members have one row and no link table.
             else if (person is Crew crew)
             {
                 Execute(conn, tx,
@@ -138,6 +160,7 @@ namespace FestivalApp.Data
                     ("@id", id), ("@rate", crew.HourlyRate),
                     ("@type", crew.EmploymentType.ToString()), ("@hours", crew.WeeklyHours));
             }
+            // Vendors have a stall row plus their product categories.
             else if (person is Vendor vendor)
             {
                 Execute(conn, tx,
@@ -155,6 +178,7 @@ namespace FestivalApp.Data
         /// Example: lookupTable = "genres", idColumn = "genre_id", linkTable = "performer_genres".
         /// The table names are fixed in our code, never typed by the user, so joining them is safe.
         /// </summary>
+        /// <param name="names">The new genres or categories.</param>
         private void SaveLinks(MySqlConnection conn, MySqlTransaction tx, int personId,
                                List<string> names, string lookupTable, string idColumn, string linkTable)
         {
@@ -181,16 +205,20 @@ namespace FestivalApp.Data
         /// <summary>Opens a new connection to the database.</summary>
         private MySqlConnection Open()
         {
+            // The caller closes the connection with a "using" statement.
             var conn = new MySqlConnection(connectionString);
             conn.Open();
             return conn;
         }
 
         /// <summary>Runs one INSERT / UPDATE / DELETE and returns how many rows it changed.</summary>
+        /// <param name="sql">Command with @parameters.</param>
+        /// <param name="parameters">Name and value pairs.</param>
         private static int Execute(MySqlConnection conn, MySqlTransaction? tx, string sql,
                                    params (string Name, object Value)[] parameters)
         {
             var cmd = new MySqlCommand(sql, conn, tx);
+            // Parameters keep the typed text separate from the SQL command.
             foreach (var p in parameters)
                 cmd.Parameters.AddWithValue(p.Name, p.Value);
             return cmd.ExecuteNonQuery();
@@ -199,8 +227,11 @@ namespace FestivalApp.Data
         /// <summary>
         /// Runs SelectSql with an optional WHERE part and turns every row into a Person object.
         /// </summary>
+        /// <param name="whereSql">Optional WHERE clause, written in this class only.</param>
+        /// <returns>The matching people, possibly an empty list.</returns>
         private List<Person> Query(string whereSql, params (string Name, object Value)[] parameters)
         {
+            // Step 1: read the main rows. Step 2: add the lists.
             var people = new List<Person>();
             using MySqlConnection conn = Open();
 
@@ -210,6 +241,7 @@ namespace FestivalApp.Data
 
             using (MySqlDataReader reader = cmd.ExecuteReader())
             {
+                // One row of the result is one person.
                 while (reader.Read())
                     people.Add(MapRow(reader));
             } // the reader must be closed before we run the next queries
@@ -217,12 +249,14 @@ namespace FestivalApp.Data
             // Load the lists (genres / categories) for each person.
             foreach (Person person in people)
             {
+                // Genres are returned in alphabetical order.
                 if (person is Performer performer)
                     performer.Genres = ReadNames(conn, person.PersonID,
                         "SELECT g.name FROM genres g " +
                         "JOIN performer_genres pg ON pg.genre_id = g.genre_id " +
                         "WHERE pg.person_id = @id ORDER BY g.name");
 
+                // Categories are returned in alphabetical order.
                 if (person is Vendor vendor)
                     vendor.ProductCategories = ReadNames(conn, person.PersonID,
                         "SELECT pc.name FROM product_categories pc " +
@@ -236,6 +270,7 @@ namespace FestivalApp.Data
         private static Person MapRow(MySqlDataReader row)
         {
             Person person;
+            // The role column says which child class to create.
             string role = row.GetString("role");
 
             if (role == "Performer")
@@ -265,8 +300,10 @@ namespace FestivalApp.Data
         }
 
         /// <summary>Runs a query that returns one column of names for one person.</summary>
+        /// <returns>The names, in the order given by the query.</returns>
         private static List<string> ReadNames(MySqlConnection conn, int personId, string sql)
         {
+            // Collect the single column into a list.
             var names = new List<string>();
             var cmd = new MySqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@id", personId);

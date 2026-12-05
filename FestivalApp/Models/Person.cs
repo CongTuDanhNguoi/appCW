@@ -1,4 +1,6 @@
 // Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
+// MODEL (MVC): the common data of every person at the festival.
+// File: Person.cs - the parent class of the three roles.
 using System.Text.RegularExpressions;
 
 namespace FestivalApp.Models
@@ -28,12 +30,14 @@ namespace FestivalApp.Models
             }
         }
 
+        /// <summary>Full name. Required, at most 100 characters.</summary>
         public string Name
         {
             get { return name; }
-            set { name = Required(value, "Name"); }
+            set { name = Required(value, "Name", 100); }
         }
 
+        /// <summary>Contact telephone number.</summary>
         public string Telephone
         {
             get { return telephone; }
@@ -48,12 +52,16 @@ namespace FestivalApp.Models
             }
         }
 
+        /// <summary>
+        /// Email address, stored in lower case so that the same address
+        /// typed with capitals is still recognised as a duplicate.
+        /// </summary>
         public string Email
         {
             get { return email; }
             set
             {
-                string mail = Required(value, "Email").ToLower();
+                string mail = Required(value, "Email", 254).ToLower();
 
                 // Simple format check: something@something.something
                 if (!Regex.IsMatch(mail, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
@@ -76,29 +84,41 @@ namespace FestivalApp.Models
             return $"[{PersonID}] {Name} | {Role} | {Telephone} | {Email}";
         }
 
-        /// <summary>Trims the text and rejects empty values.</summary>
-        protected static string Required(string? value, string fieldName)
+        /// <summary>Trims the text and rejects empty or too long values (limits match the database columns).</summary>
+        /// <param name="value">Text typed by the user.</param>
+        /// <param name="fieldName">Used in the error message.</param>
+        /// <param name="maxLength">Size of the database column.</param>
+        /// <returns>The trimmed text.</returns>
+        protected static string Required(string? value, string fieldName, int maxLength = 100)
         {
             if (string.IsNullOrWhiteSpace(value))
                 throw new ArgumentException($"{fieldName} cannot be empty.");
-            return value.Trim();
+            string clean = value.Trim();
+            if (clean.Length > maxLength)
+                throw new ArgumentException($"{fieldName} cannot be longer than {maxLength} characters.");
+            return clean;
         }
 
         /// <summary>
         /// Cleans a list of names (genres or categories):
         /// trims spaces, rejects empty items and removes duplicates.
         /// </summary>
+        /// <param name="items">Raw names.</param>
+        /// <param name="itemName">Used in the error message.</param>
+        /// <returns>Trimmed names without duplicates.</returns>
         protected static List<string> CleanList(List<string> items, string itemName)
         {
+            // Build a new list, so the caller cannot change ours from outside.
             var result = new List<string>();
             foreach (string item in items)
             {
-                string clean = Required(item, itemName);
+                string clean = Required(item, itemName, 50);
 
                 // Ignore the same name typed twice (case does not matter).
                 if (!result.Contains(clean, StringComparer.OrdinalIgnoreCase))
                     result.Add(clean);
             }
+            // The service layer then checks how many different names are left.
             return result;
         }
     }
