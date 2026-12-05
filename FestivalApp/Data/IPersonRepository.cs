@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: IPersonRepository.cs - an example of ABSTRACTION.
 // It names the data operations without saying how they are done.
 // MySqlPersonRepository is the class that really does them.

@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // MODEL (MVC): the common data of every person at the festival.
 // File: Person.cs - the parent class of the three roles.
 using System.Text.RegularExpressions;

@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 namespace FestivalApp.Models
 {
     /// <summary>

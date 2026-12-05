@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: PersonService.cs - the business layer.
 // Both user interfaces (console and Windows Forms) use this same class,
 // so a rule written here applies to both of them.

@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: Program.cs - connects the layers and starts the console app.
 using FestivalApp.Controllers;
 using FestivalApp.Data;

@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: ConsoleView.cs - the View part of MVC.
 // This is the only file of the console app that calls Console.
 using System.Globalization;

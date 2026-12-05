@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: MainForm.cs - the main window of the Windows Forms version.
 // It offers the same operations as the console menu:
 //   Add            -> AddRecord()

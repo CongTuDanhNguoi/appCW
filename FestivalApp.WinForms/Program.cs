@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: Program.cs of the Windows Forms version.
 // The project links the Models, Services and Data files of the console app,
 // so there is only one copy of the rules and of the SQL.

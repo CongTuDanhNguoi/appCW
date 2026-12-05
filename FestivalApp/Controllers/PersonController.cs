@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: PersonController.cs - the Controller part of MVC.
 // Flow of every action: View (input) -> Service (rules) -> View (output).
 using FestivalApp.Models;

@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: MySqlPersonRepository.cs - the data access layer.
 // Tables used: persons (common fields), performers, crew, vendors,
 // genres, product_categories and the two link tables.

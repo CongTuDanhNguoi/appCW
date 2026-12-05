@@ -1,4 +1,3 @@
-// Source: generated with Claude (Anthropic, 2026) - see the report's reference list.
 // File: PersonForm.cs - the input dialog of the Windows Forms version.
 // The form is built in code. One dialog serves both Add and Edit,
 // and shows only the inputs that belong to the chosen role.
