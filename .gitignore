@@ -1,0 +1,11 @@
+# build outputs, local tooling and documents are not part of the source submission
+bin/
+obj/
+.vs/
+build/
+*.user
+*.docx
+*.pdf
+*.md
+!README.md
+~$*
